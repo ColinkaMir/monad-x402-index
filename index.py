@@ -94,6 +94,34 @@ def bazaar_monad_entries():
     return out
 
 
+PROOFLINES_GATES = ["https://prooflines.org/monad/x402",
+                    "https://prooflines.org/monad/x402-mainnet"]
+
+
+def prooflines_native():
+    """Our own resources, read from the gates' free catalogues instead of being
+    listed by hand.
+
+    The gate now sells one resource per question, so a hand-kept list here would
+    drift the first time one is added or repriced. The two report URLs stay in
+    NATIVE above because they carry payment evidence a catalogue cannot know
+    about; this fills in the rest. A catalogue that is unreachable is reported
+    and skipped: the index still publishes, one run short of our own entries,
+    rather than failing whole."""
+    known = {s["resource"] for s in NATIVE}
+    out = []
+    for gate in PROOFLINES_GATES:
+        try:
+            cat = get_json(gate + "/")
+        except Exception as e:
+            print(f"prooflines catalogue {gate} unavailable: {e}", file=sys.stderr)
+            continue
+        for r in cat.get("resources") or []:
+            if r.get("url") and r["url"] not in known:
+                out.append({"resource": r["url"], "operator": "ProofLines"})
+    return out
+
+
 def probe(url, method="GET"):
     """Fetch the 402 offer. Returns (status, payment_required_dict_or_None, error)."""
     data, headers = None, dict(UA)
@@ -128,7 +156,7 @@ def build():
     now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     items = []
 
-    for seller in NATIVE:
+    for seller in NATIVE + prooflines_native():
         status, offer, err = probe(seller["resource"], seller.get("method", "GET"))
         accepts = (offer or {}).get("accepts", [])
         monad_accepts = [a for a in accepts if str(a.get("network")) in MONAD_NETWORKS]
@@ -145,7 +173,13 @@ def build():
                 "httpStatus": status,
                 "live": status == 402 and bool(accepts),
                 "probeError": err,
-                "verified": {"label": "PAID", **seller["paid"]},
+                # PAID means we sent money to this exact resource and it delivered.
+                # LIVE means only that its offer answers — a weaker claim, and it
+                # has to look weaker, or the index's evidence standard is theatre.
+                "verified": ({"label": "PAID", **seller["paid"]} if seller.get("paid") else
+                             {"label": "LIVE",
+                              "note": "402 offer probed on this run; no ProofLines payment "
+                                      "against this specific resource yet"}),
             },
         }
         items.append(entry)
@@ -184,6 +218,10 @@ def build():
             "monadNative": sum(1 for i in items if i["prooflines"]["origin"] == "monad-native"),
             "mirroredFromBazaar": sum(1 for i in items if i["prooflines"]["origin"] == "cdp-bazaar"),
             "paidByProoflines": sum(1 for i in items if (i["prooflines"].get("verified") or {}).get("label") == "PAID"),
+            # Stated outright rather than left to be counted: the maintainer of an
+            # index is also a seller in it, and a reader is entitled to see how
+            # much of the map is the mapmaker's own territory.
+            "operatedByProoflines": sum(1 for i in items if i["prooflines"].get("operator") == "ProofLines"),
         },
         "knownButNotPayable": NOT_PAYABLE,
         "pagination": {"limit": len(items), "offset": 0, "total": len(items)},
