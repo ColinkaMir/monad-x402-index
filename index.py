@@ -307,14 +307,45 @@ def compact(doc):
     return out
 
 
+def summary(doc):
+    """A small document the human page can load.
+
+    The index itself is ~2 MB, which is fine for an agent streaming JSON and
+    hostile to a browser. This carries the counts, every Monad-native seller in
+    full, and the mirrored side as a per-operator tally rather than 1079 rows."""
+    native, tally = [], {}
+    for i in doc["items"]:
+        p = i["prooflines"]
+        if p["origin"] == "monad-native":
+            rails = [{"scheme": a.get("scheme"), "network": str(a.get("network")),
+                      "amount": a.get("amount") or a.get("maxAmountRequired"),
+                      "asset": a.get("asset")} for a in i.get("accepts", [])]
+            native.append({"resource": i["resource"], "operator": p.get("operator"),
+                           "live": p.get("live"), "httpStatus": p.get("httpStatus"),
+                           "verified": p.get("verified"), "rails": rails,
+                           "description": (i.get("description") or "")[:400]})
+        else:
+            host = i["resource"].split("//")[-1].split("/")[0] if i.get("resource") else "?"
+            tally[host] = tally.get(host, 0) + 1
+    top = sorted(tally.items(), key=lambda kv: -kv[1])[:20]
+    return {"generatedAt": doc["generatedAt"], "about": doc["about"],
+            "counts": doc["counts"], "maintainer": doc["maintainer"],
+            "knownButNotPayable": doc["knownButNotPayable"],
+            "native": native,
+            "mirroredHosts": [{"host": h, "resources": n} for h, n in top],
+            "mirroredHostsTotal": len(tally)}
+
+
 def main():
     doc = build()
     full_size = write(OUT + "-full", doc)
     size = write(OUT, compact(doc))
+    sum_size = write(os.path.join(os.path.dirname(OUT), "summary.json"), summary(doc))
     c = doc["counts"]
     print(f"{OUT}: {c['total']} items "
           f"({c['monadNative']} monad-native, {c['mirroredFromBazaar']} mirrored, "
-          f"{c['paidByProoflines']} paid) | {size//1024} KB compact, {full_size//1024} KB full")
+          f"{c['paidByProoflines']} paid) | {size//1024} KB compact, {full_size//1024} KB full, "
+          f"{sum_size//1024} KB summary")
 
 
 if __name__ == "__main__":
