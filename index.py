@@ -32,16 +32,9 @@ UA = {"User-Agent": "prooflines-x402-index (+https://prooflines.org/monad/)"}
 # Monad-native sellers. Kept here rather than scraped so that every entry is one a
 # human decided belongs on the map, matching monad-x402-map's evidence standard.
 NATIVE = [
-    {"resource": "https://prooflines.org/monad/x402-mainnet/network-concentration-report",
-     "operator": "ProofLines",
-     "paid": {"network": "eip155:143",
-              "tx": "0x0d2792ef5af187c943eeaa828e1b5d3d681ea924c2a64da1a8c850fa0c52cc68",
-              "note": "native MON, self-verified, real mainnet payment 2026-08-09"}},
-    {"resource": "https://prooflines.org/monad/x402/network-concentration-report",
-     "operator": "ProofLines",
-     "paid": {"network": "eip155:10143",
-              "tx": "0x372385ee8c03c6b93744cfa9a458dec45880ae653e0f60fb447f9bd65962ad3a",
-              "note": "native tMON, self-verified, testnet"}},
+    # ProofLines' own resources are NOT listed here: they are read from the gate
+    # catalogues below, with their payment evidence in PROOFLINES_PAID, so the
+    # list and the gate cannot disagree about what we sell.
     {"resource": "https://glim.sh/api/v1/twitter/search",
      "operator": "glim.sh",
      # POST-only. Probing it with GET returns 404, and publishing that as "not live"
@@ -97,6 +90,48 @@ def bazaar_monad_entries():
 PROOFLINES_GATES = ["https://prooflines.org/monad/x402",
                     "https://prooflines.org/monad/x402-mainnet"]
 
+# Payments actually made against each of our own resources, so our entries carry
+# the same evidence we demand of everyone else's. Every hash below is a real
+# transaction that bought the resource it sits under (2026-08-26 verification
+# run); the two USDC ones settled through the molandak facilitator.
+PROOFLINES_PAID = {
+    "https://prooflines.org/monad/x402/network-concentration-report": {
+        "network": "eip155:10143", "tx": "0x0214dc5dfadb8df1ac11349a97a93504212e76215da4d128951aee4c5208f95c",
+        "note": "0.01 native tMON, self-verified, testnet, 2026-08-26"},
+    "https://prooflines.org/monad/x402/concentration-hhi": {
+        "network": "eip155:10143", "tx": "0xb33e30059b3d2b4e684741d59390fd9084cf0a2d37fd78ec1e0b1e124e5e2cd8",
+        "note": "0.003 native tMON, self-verified, testnet, 2026-08-26"},
+    "https://prooflines.org/monad/x402/bft-thresholds": {
+        "network": "eip155:10143", "tx": "0x4af172ff67414c1068eeaf7c226261f25e5fa11a3d32bdbc2b8b2c348f0905b0",
+        "note": "0.003 native tMON, self-verified, testnet, 2026-08-26"},
+    "https://prooflines.org/monad/x402/latency-bands": {
+        "network": "eip155:10143", "tx": "0x09a2393f746cd0edc099aff4b5e4040faf7c0fe26f4b9a92a2c88b88b373dee5",
+        "note": "0.003 native tMON, self-verified, testnet, 2026-08-26"},
+    "https://prooflines.org/monad/x402/top-providers": {
+        "network": "eip155:10143", "tx": "0x3dc92fbc4296b60591928d664740c4f3b454eeb9cfa6a074798cf49e777d4c7e",
+        "note": "0.003 native tMON, self-verified, testnet, 2026-08-26"},
+    "https://prooflines.org/monad/x402-mainnet/network-concentration-report": {
+        "network": "eip155:143", "tx": "0xff977b067d3af12c33a5bdbb8d4c07c7555cb46d99ca3df1aa783a800bb8d82c",
+        "note": "0.01 native MON, self-verified, real mainnet payment 2026-08-26 "
+                "(first one 2026-08-09: 0x0d2792ef5af187c943eeaa828e1b5d3d681ea924c2a64da1a8c850fa0c52cc68)"},
+    "https://prooflines.org/monad/x402-mainnet/concentration-hhi": {
+        "network": "eip155:143", "tx": "0x2dd1b6a2a3f609960c3c81874b61297e371bbfe699bbb270ed41d787753fe021",
+        "note": "0.003 native MON, self-verified, real mainnet payment 2026-08-26"},
+    "https://prooflines.org/monad/x402-mainnet/bft-thresholds": {
+        "network": "eip155:143", "tx": "0xcb8357dcc502b291dc1ef244f815a61be1b1fe44f28208d58815b147e1e356dd",
+        "note": "0.003 native MON 2026-08-26; also paid over the USDC rail "
+                "(3000 units, molandak facilitator, settle "
+                "0x0a82f714bbc65b4c237cf4d5feb5ac8eceb84755bb0f5fdf99d2384bf7ea0658)"},
+    "https://prooflines.org/monad/x402-mainnet/latency-bands": {
+        "network": "eip155:143", "tx": "0xca89511b4c4ef6c047ef55f5326d7fee74fb5badb7e7538d8e64a2c642f306c1",
+        "note": "0.003 native MON 2026-08-26; also paid over the USDC rail "
+                "(3000 units, molandak facilitator, settle "
+                "0x8b221b8bc6e99aa05365fa7a54c6e06dc893ad2b563d1a302c8241d923f17396)"},
+    "https://prooflines.org/monad/x402-mainnet/top-providers": {
+        "network": "eip155:143", "tx": "0x0939f3df6c54e2ddcdaa16e630522659625589e9ba3ac96a729cd50feae7f48f",
+        "note": "0.003 native MON, self-verified, real mainnet payment 2026-08-26"},
+}
+
 
 def prooflines_native():
     """Our own resources, read from the gates' free catalogues instead of being
@@ -117,8 +152,13 @@ def prooflines_native():
             print(f"prooflines catalogue {gate} unavailable: {e}", file=sys.stderr)
             continue
         for r in cat.get("resources") or []:
-            if r.get("url") and r["url"] not in known:
-                out.append({"resource": r["url"], "operator": "ProofLines"})
+            url = r.get("url")
+            if not url or url in known:
+                continue
+            entry = {"resource": url, "operator": "ProofLines"}
+            if url in PROOFLINES_PAID:
+                entry["paid"] = PROOFLINES_PAID[url]
+            out.append(entry)
     return out
 
 
